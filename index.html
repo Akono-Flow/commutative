@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Commutative Law Explorer</title>
+  <style>
+    :root{
+      --bg: #0f1720; --panel: #111827; --text: #e6eef6; --muted: #9aa9b3; --accent: #2dd4bf;
+      --glass: rgba(255,255,255,0.03);
+      --success: #16a34a; --danger: #ef4444;
+    }
+    [data-theme='light']{
+      --bg: #f6fafb; --panel: #ffffff; --text: #04202a; --muted: #576b75; --accent: #0ea5a4; --glass: rgba(2,6,23,0.03);
+      --success: #059669; --danger:#dc2626;
+    }
+
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,Helvetica,Arial,'Apple Color Emoji','Segoe UI Emoji';background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
+
+    header{display:flex;align-items:center;justify-content:space-between;padding:1rem 1.25rem;border-bottom:1px solid rgba(255,255,255,0.03)}
+    .brand{display:flex;gap:0.75rem;align-items:center}
+    .logo{width:44px;height:44px;background:linear-gradient(135deg,var(--accent),#34d399);border-radius:10px;display:grid;place-items:center;font-weight:700;color:var(--panel)}
+    .title{font-size:1.1rem;font-weight:600}
+    .subtitle{font-size:0.85rem;color:var(--muted)}
+
+    .controls{display:flex;gap:0.5rem;align-items:center}
+    .mode-toggle{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:0.4rem;border-radius:8px;cursor:pointer;display:flex;gap:0.5rem;align-items:center}
+    .tabs{display:flex;gap:0.5rem}
+    .tab{background:var(--panel);border-radius:8px;padding:0.5rem 0.75rem;cursor:pointer;border:1px solid rgba(255,255,255,0.02)}
+    .tab.active{outline:3px solid rgba(45,212,191,0.12);}
+
+    main{display:flex;gap:1rem;padding:1rem;flex:1}
+    .left,.right{background:var(--panel);border-radius:12px;padding:1rem;flex:1;box-shadow:0 6px 18px rgba(2,6,23,0.4)}
+    .right{max-width:420px}
+
+    .instructions{background:var(--glass);padding:0.75rem;border-radius:10px;margin-bottom:0.75rem;color:var(--muted)}
+
+    .inputs{display:flex;gap:0.5rem;align-items:center;margin-bottom:1rem}
+    .inputs input{width:120px;padding:0.6rem;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--text);font-size:1rem}
+    .controls-row{display:flex;gap:0.5rem;align-items:center}
+    button.btn{padding:0.6rem 0.8rem;border-radius:8px;border:none;background:linear-gradient(90deg,var(--accent),#34d399);color:var(--panel);font-weight:600;cursor:pointer}
+    button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--text)}
+
+    .ops{display:grid;grid-template-columns:1fr 1fr;gap:0.75rem}
+    .op-card{background:linear-gradient(180deg,var(--glass),transparent);padding:0.8rem;border-radius:10px;display:flex;flex-direction:column;gap:0.5rem;border:1px solid rgba(255,255,255,0.03)}
+    .op-row{display:flex;align-items:center;justify-content:space-between;gap:0.5rem}
+    .op-label{font-weight:700}
+    .result-box{display:flex;gap:0.5rem;align-items:center}
+    .box{min-width:72px;padding:0.5rem;border-radius:8px;background:rgba(255,255,255,0.02);text-align:center}
+    .equal{display:inline-flex;gap:0.4rem;align-items:center;padding:0.25rem 0.45rem;border-radius:20px}
+
+    .indicator.ok{background:linear-gradient(90deg, rgba(16,185,129,0.12), rgba(16,185,129,0.06));color:var(--success);border:1px solid rgba(16,185,129,0.12)}
+    .indicator.bad{background:linear-gradient(90deg, rgba(239,68,68,0.08), rgba(239,68,68,0.03));color:var(--danger);border:1px solid rgba(239,68,68,0.08)}
+
+    .small{font-size:0.85rem;color:var(--muted)}
+
+    .right .panel-section{margin-bottom:1rem}
+    .saved-list{max-height:260px;overflow:auto;padding:0.25rem;border-radius:8px;background:rgba(255,255,255,0.02)}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:0.4rem 0.5rem;text-align:left;font-size:0.9rem}
+    tr:nth-child(odd) td{background:transparent}
+
+    .info-editor{min-height:200px;padding:0.6rem;border-radius:8px;border:1px dashed rgba(255,255,255,0.04);background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent)}
+
+    footer{padding:0.6rem 1rem;text-align:center;color:var(--muted);font-size:0.85rem}
+
+    @media (max-width:900px){main{flex-direction:column}.right{max-width:unset}}
+  </style>
+</head>
+<body data-theme="dark">
+  <header>
+    <div class="brand">
+      <div class="logo">CL</div>
+      <div>
+        <div class="title">Commutative Law Explorer</div>
+        <div class="subtitle">Test how operations behave when numbers are swapped</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="tabs">
+        <div class="tab active" data-tab="test">Test</div>
+        <div class="tab" data-tab="info">Info</div>
+        <div class="tab" data-tab="import">Import/Export</div>
+        <div class="tab" data-tab="teacher">Teacher</div>
+      </div>
+      <button class="mode-toggle" id="themeToggle" title="Toggle theme">
+        <svg id="iconMoon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" fill="currentColor"/></svg>
+        <span class="small">Dark / Light</span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <section class="left">
+      <div class="instructions">Choose two numbers and place them in the inputs below. Click <strong>Compute</strong> to see the result for each operation. Switch the order of the numbers using the swapped inputs on the right and compute again. The app will compare both results and highlight which operations are commutative.</div>
+
+      <div class="inputs">
+        <input id="aInput" type="number" placeholder="Number A" value="3">
+        <div style="font-weight:700;align-self:center">and</div>
+        <input id="bInput" type="number" placeholder="Number B" value="5">
+
+        <div style="margin-left:auto;display:flex;gap:0.5rem">
+          <button class="btn" id="computeBtn">Compute</button>
+          <button class="ghost" id="randomBtn">Try Random</button>
+          <button class="ghost" id="saveAttempt">Save Attempt</button>
+        </div>
+      </div>
+
+      <div class="ops" id="opsContainer">
+        <!-- operation cards filled by JS -->
+      </div>
+
+      <div style="margin-top:0.8rem;display:flex;justify-content:space-between;align-items:center">
+        <div class="small">Progress: <span id="progressText">0 attempts saved</span></div>
+        <div style="display:flex;gap:0.5rem">
+          <button class="ghost" id="clearSaved">Reset Saved</button>
+          <button class="btn" id="exportBtn">Export JSON</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="right">
+      <div class="panel-section">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem">
+          <div style="font-weight:700">Saved Attempts</div>
+          <div class="small">Teacher mode can review here</div>
+        </div>
+        <div class="saved-list" id="savedList">
+          <!-- saved attempts table -->
+          <table id="savedTable"><thead><tr><th>Time</th><th>Pair</th><th>Results</th><th></th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div style="font-weight:700;margin-bottom:0.5rem">Quick Controls</div>
+        <div style="display:flex;gap:0.5rem;flex-direction:column">
+          <button class="ghost" id="toggleSwap">Swap Inputs</button>
+          <input id="importFile" type="file" accept="application/json">
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div style="font-weight:700;margin-bottom:0.5rem">Teacher Mode</div>
+        <div class="small">Toggle to view all saved attempts and delete entries.</div>
+        <div style="margin-top:0.6rem">
+          <label><input type="checkbox" id="teacherMode"> Enable Teacher Mode</label>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <section style="padding:1rem;">
+    <div id="infoPanel" style="display:none">
+      <div style="display:flex;gap:1rem">
+        <div style="flex:1">
+          <h3>Information (editable)</h3>
+          <div id="infoEditor" class="info-editor" contenteditable="true">
+            <h4>Commutative Law</h4>
+            <p>The commutative law states that the order of the numbers does not affect the result for certain operations.</p>
+            <ul>
+              <li><strong>Addition:</strong> a + b = b + a</li>
+              <li><strong>Multiplication:</strong> a × b = b × a</li>
+              <li><strong>Subtraction:</strong> Not commutative (a - b ≠ b - a in general)</li>
+              <li><strong>Division:</strong> Not commutative (a ÷ b ≠ b ÷ a in general)</li>
+            </ul>
+            <p>Try changing the numbers in the test tab and see which operations remain the same when the numbers are swapped.</p>
+          </div>
+          <div style="display:flex;gap:0.5rem;margin-top:0.5rem">
+            <button class="btn" id="saveInfo">Save Info</button>
+            <button class="ghost" id="resetInfo">Reset Info</button>
+          </div>
+        </div>
+        <div style="width:320px">
+          <h4>Examples & Diagrams</h4>
+          <div style="background:var(--glass);padding:0.6rem;border-radius:8px">
+            <p class="small"><strong>Addition example:</strong> 3 + 7 = 10 and 7 + 3 = 10 (same)</p>
+            <p class="small"><strong>Subtraction example:</strong> 9 - 4 = 5 but 4 - 9 = -5 (different)</p>
+            <p class="small">Teachers can edit this panel to include diagrams or extra notes.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="display:none" id="importExportPanel"></section>
+
+  <footer>Built for high school students & teachers — Editable info, JSON import/export, responsive & accessible UI.</footer>
+
+  <script>
+    // App state
+    const state = {
+      attempts: JSON.parse(localStorage.getItem('cl_attempts')||'[]'),
+      infoHtml: localStorage.getItem('cl_info') || null,
+      theme: localStorage.getItem('cl_theme') || 'dark'
+    };
+
+    // Elements
+    const tabs = document.querySelectorAll('.tab');
+    const opsContainer = document.getElementById('opsContainer');
+    const aInput = document.getElementById('aInput');
+    const bInput = document.getElementById('bInput');
+    const computeBtn = document.getElementById('computeBtn');
+    const randomBtn = document.getElementById('randomBtn');
+    const savedTableBody = document.querySelector('#savedTable tbody');
+    const progressText = document.getElementById('progressText');
+    const exportBtn = document.getElementById('exportBtn');
+    const importFile = document.getElementById('importFile');
+    const clearSaved = document.getElementById('clearSaved');
+    const savedList = document.getElementById('savedList');
+    const infoEditor = document.getElementById('infoEditor');
+    const infoPanel = document.getElementById('infoPanel');
+    const saveInfo = document.getElementById('saveInfo');
+    const resetInfo = document.getElementById('resetInfo');
+    const teacherMode = document.getElementById('teacherMode');
+    const toggleSwap = document.getElementById('toggleSwap');
+    const saveAttemptBtn = document.getElementById('saveAttempt');
+    const themeToggle = document.getElementById('themeToggle');
+
+    // Operations
+    const OPS = [
+      {key:'add', label:'Addition', fn:(a,b)=>a+b, sym:'+'},
+      {key:'sub', label:'Subtraction', fn:(a,b)=>a-b, sym:'−'},
+      {key:'mul', label:'Multiplication', fn:(a,b)=>a*b, sym:'×'},
+      {key:'div', label:'Division', fn:(a,b)=> (b===0? '∞' : (a/b)) , sym:'÷'}
+    ];
+
+    // Initialize UI
+    function createOpCards(){
+      opsContainer.innerHTML='';
+      OPS.forEach(op=>{
+        const card = document.createElement('div');card.className='op-card';
+        card.innerHTML = `
+          <div class="op-row">
+            <div>
+              <div class="op-label">${op.label}</div>
+              <div class="small">${op.sym}</div>
+            </div>
+            <div class="result-box">
+              <div class="box" id="${op.key}_orig">—</div>
+              <div class="box" id="${op.key}_swap">—</div>
+              <div class="equal" id="${op.key}_ind">—</div>
+            </div>
+          </div>
+        `;
+        opsContainer.appendChild(card);
+      })
+    }
+
+    function formatNum(x){
+      if (x === '∞') return '∞';
+      if (Number.isFinite(x)){
+        // show up to 6 significant digits, trim
+        let s = (+x).toString();
+        return s;
+      }
+      return String(x);
+    }
+
+    function computeAll(){
+      const a = Number(aInput.value);
+      const b = Number(bInput.value);
+      OPS.forEach(op=>{
+        const orig = op.fn(a,b);
+        const swapped = op.fn(b,a);
+        const elOrig = document.getElementById(op.key+'_orig');
+        const elSwap = document.getElementById(op.key+'_swap');
+        const ind = document.getElementById(op.key+'_ind');
+        elOrig.textContent = formatNum(orig);
+        elSwap.textContent = formatNum(swapped);
+        if (String(orig) === String(swapped)){
+          ind.className='equal indicator ok';
+          ind.innerHTML = 'Same ✓';
+        } else {
+          ind.className='equal indicator bad';
+          ind.innerHTML = 'Different ✕';
+        }
+      })
+    }
+
+    function randomize(){
+      const a = Math.floor(Math.random()*41)-20;
+      const b = Math.floor(Math.random()*41)-20;
+      aInput.value = a; bInput.value = b; computeAll();
+    }
+
+    function saveAttempt(){
+      const a = Number(aInput.value);
+      const b = Number(bInput.value);
+      const results = {};
+      OPS.forEach(op=>{
+        const r1 = op.fn(a,b); const r2 = op.fn(b,a);
+        results[op.key] = {orig:r1, swap:r2, same: String(r1)===String(r2)};
+      });
+      const attempt = {time: new Date().toISOString(), a, b, results};
+      state.attempts.push(attempt);
+      localStorage.setItem('cl_attempts', JSON.stringify(state.attempts));
+      renderSaved();
+      updateProgress();
+    }
+
+    function renderSaved(){
+      savedTableBody.innerHTML='';
+      state.attempts.slice().reverse().forEach((att, idx)=>{
+        const tr = document.createElement('tr');
+        const time = new Date(att.time).toLocaleString();
+        const pair = `${att.a} , ${att.b}`;
+        const res = OPS.map(op=>`${op.sym} ${formatNum(att.results[op.key].orig)}⇄${formatNum(att.results[op.key].swap)}${att.results[op.key].same? ' (S)':''}`).join('; ');
+        tr.innerHTML = `<td>${time}</td><td>${pair}</td><td style="font-size:0.85rem">${res}</td><td><button class="ghost" data-idx="${state.attempts.length-1-idx}">Delete</button></td>`;
+        savedTableBody.appendChild(tr);
+      });
+      // delete handlers
+      savedTableBody.querySelectorAll('button').forEach(btn=>btn.addEventListener('click', (e)=>{
+        const i = Number(btn.getAttribute('data-idx'));
+        state.attempts.splice(i,1);
+        localStorage.setItem('cl_attempts', JSON.stringify(state.attempts));
+        renderSaved(); updateProgress();
+      }))
+    }
+
+    function updateProgress(){
+      progressText.textContent = `${state.attempts.length} attempts saved`;
+    }
+
+    function exportJSON(){
+      const payload = {attempts: state.attempts, infoHtml: state.infoHtml || infoEditor.innerHTML};
+      const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download = 'commutative_attempts.json'; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importJSON(file){
+      const reader = new FileReader();
+      reader.onload = (e)=>{
+        try{
+          const obj = JSON.parse(e.target.result);
+          if (Array.isArray(obj.attempts)){
+            // append
+            state.attempts = state.attempts.concat(obj.attempts);
+            localStorage.setItem('cl_attempts', JSON.stringify(state.attempts));
+            renderSaved(); updateProgress();
+            alert('Imported attempts appended to saved list.');
+          }
+          if (obj.infoHtml){
+            infoEditor.innerHTML = obj.infoHtml; state.infoHtml = obj.infoHtml; localStorage.setItem('cl_info', state.infoHtml);
+          }
+        }catch(err){
+          alert('Invalid JSON file');
+        }
+      }
+      reader.readAsText(file);
+    }
+
+    // UI wiring
+    createOpCards();
+    computeBtn.addEventListener('click', computeAll);
+    randomBtn.addEventListener('click', ()=>{randomize();});
+    saveAttemptBtn.addEventListener('click', saveAttempt);
+    exportBtn.addEventListener('click', exportJSON);
+    importFile.addEventListener('change', (e)=>{const f=e.target.files[0]; if(f) importJSON(f); e.target.value='';});
+    clearSaved.addEventListener('click', ()=>{ if(confirm('Clear all saved attempts?')){state.attempts=[];localStorage.removeItem('cl_attempts');renderSaved();updateProgress();}});
+    toggleSwap.addEventListener('click', ()=>{const tmp=aInput.value; aInput.value=bInput.value; bInput.value=tmp; computeAll();});
+
+    document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',(e)=>{
+      document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+      t.classList.add('active');
+      const tab = t.getAttribute('data-tab');
+      document.querySelectorAll('section,main,aside').forEach(el=>el.style.display='');
+      // Show/hide sections based on tab
+      if(tab==='test'){
+        // default layout, main visible
+        document.querySelector('main').style.display='flex';
+        document.getElementById('infoPanel').style.display='none';
+      }else if(tab==='info'){
+        document.querySelector('main').style.display='none';
+        document.getElementById('infoPanel').style.display='block';
+      }else if(tab==='import'){
+        document.querySelector('main').style.display='none';
+        document.getElementById('infoPanel').style.display='none';
+        alert('Use the Import/Export controls on the right panel (file input & Export JSON).');
+      }else if(tab==='teacher'){
+        document.querySelector('main').style.display='none';
+        document.getElementById('infoPanel').style.display='none';
+        // toggle teacher panel visible
+        document.querySelector('main').style.display='none';
+        // show right area only as teacher list
+        document.querySelector('main').style.display='none';
+        alert('Teacher tab: enable "Teacher mode" on the right to reveal full data.');
+      }
+    }));
+
+    // Info editor save/reset
+    saveInfo.addEventListener('click', ()=>{
+      state.infoHtml = infoEditor.innerHTML; localStorage.setItem('cl_info', state.infoHtml); alert('Info saved locally');
+    });
+    resetInfo.addEventListener('click', ()=>{
+      if(confirm('Reset the info text to default?')){ infoEditor.innerHTML = `
+            <h4>Commutative Law</h4>
+            <p>The commutative law states that the order of the numbers does not affect the result for certain operations.</p>
+            <ul>
+              <li><strong>Addition:</strong> a + b = b + a</li>
+              <li><strong>Multiplication:</strong> a × b = b × a</li>
+              <li><strong>Subtraction:</strong> Not commutative (a - b ≠ b - a in general)</li>
+              <li><strong>Division:</strong> Not commutative (a ÷ b ≠ b ÷ a in general)</li>
+            </ul>
+          `; state.infoHtml = infoEditor.innerHTML; localStorage.setItem('cl_info', state.infoHtml);}
+    });
+
+    // Theme toggle
+    function applyTheme(t){ document.body.setAttribute('data-theme', t); localStorage.setItem('cl_theme', t); }
+    themeToggle.addEventListener('click', ()=>{ state.theme = state.theme === 'dark' ? 'light' : 'dark'; applyTheme(state.theme); });
+    if(state.theme) applyTheme(state.theme);
+
+    // initial render
+    if(state.infoHtml) infoEditor.innerHTML = state.infoHtml;
+    renderSaved(); updateProgress(); computeAll();
+
+    // Teacher mode: show raw saved list
+    teacherMode.addEventListener('change', ()=>{
+      if(teacherMode.checked){ savedList.style.display='block'; } else { savedList.style.display='block'; }
+      // (UI could be extended to hide limited info when not teacher)
+    })
+
+    // Accessibility: allow Enter to compute
+    aInput.addEventListener('keydown', (e)=>{ if(e.key==='Enter') computeAll(); });
+    bInput.addEventListener('keydown', (e)=>{ if(e.key==='Enter') computeAll(); });
+
+  </script>
+</body>
+</html>
